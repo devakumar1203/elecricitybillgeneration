@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - PowerBill</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="brand">PowerBill</div>
+        <a href="/" class="logout-btn">Sign Out</a>
+    </nav>
+
+    <div class="container">
+        <div class="welcome-header">
+            <h1>Welcome, <span id="display-name">User</span></h1>
+            <p>Here is your current electricity billing summary.</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Billing Details</h2>
+                <span id="status-badge"
+                    style="font-size: 0.8rem; padding: 4px 8px; background: #e0f2fe; color: #0284c7; border-radius: 4px;">Active</span>
+            </div>
+
+            <div id="loading" style="padding: 2rem; text-align: center; color: var(--text-muted);">
+                Loading information...
+            </div>
+
+            <div id="details-content" style="display: none;">
+
+            </div>
+
+            <div class="action-area" id="pay-section" style="display: none;">
+                <button onclick="payBill()" class="btn-primary">Pay Bill Now</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentAmount = 0;
+
+        async function getDetails() {
+            const username = localStorage.getItem('myUsername');
+            if (!username) {
+                window.location.href = "/";
+                return;
+            }
+
+            try {
+                const response = await fetch("/get-bill", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username: username })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('display-name').innerText = data.name || data.username;
+                    currentAmount = data.amount || 0;
+
+                    document.getElementById('loading').style.display = 'none';
+                    const content = document.getElementById('details-content');
+                    content.style.display = 'block';
+
+                    const rows = [
+                        { label: 'Account ID', value: data.username },
+                        { label: 'Customer Name', value: data.name || 'N/A' },
+                        { label: 'Mobile Number', value: data.mobile || 'N/A' },
+                        { label: 'Service Address', value: data.address || 'N/A' },
+                        { label: 'Meter Number', value: data.meter_no || 'Not Assigned' },
+                        { label: 'Connection Type', value: (data.meter_type || 'N/A').toUpperCase() },
+                        { label: 'Units Consumed', value: `${data.units !== undefined ? data.units : '0'} kWh` },
+                        { label: 'Previous Dues', value: `₹${data.previous_dues || '0'}` },
+                        { label: 'Due Date', value: data.due_date ? new Date(data.due_date).toDateString() : 'N/A' },
+                        { label: 'Total Amount Payable', value: `₹${data.amount !== undefined ? data.amount : '0'}`, highlight: true }
+                    ];
+
+                    content.innerHTML = rows.map(row => `
+                        <div class="detail-row">
+                            <div class="label">${row.label}</div>
+                            <div class="value ${row.highlight ? 'amount-highlight' : ''}">${row.value}</div>
+                        </div>
+                    `).join('');
+
+                    if (currentAmount > 0) {
+                        document.getElementById('pay-section').style.display = 'block';
+                    } else {
+                        document.getElementById('pay-section').style.display = 'none';
+                    }
+
+                } else {
+                    document.getElementById('loading').innerText = "Failed to load account details.";
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('loading').innerText = "Error connecting to server.";
+            }
+        }
+
+        function payBill() {
+            const username = localStorage.getItem('myUsername');
+            if (currentAmount <= 0) {
+                alert("No outstanding dues!");
+                return;
+            }
+            window.location.href = `/payment?username=${username}&amount=${currentAmount}`;
+        }
+
+        getDetails();
+    </script>
+</body>
+
+</html>

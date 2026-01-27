@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Electricity Billing System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="login-card">
+
+        <h1>PowerBill</h1>
+        <h3>Access your dashboard</h3>
+
+        <div id="login-error" class="global-error"></div>
+
+        <form onsubmit="handleLogin(event)">
+            <div class="input-group">
+                <input type="text" name="user" id="user" placeholder="Username" required autocomplete="username">
+            </div>
+
+            <div class="input-group">
+                <input type="password" name="passwd" id="passwd" placeholder="Password" required
+                    autocomplete="current-password">
+            </div>
+
+            <button type="submit" id="loginBtn">Sign In</button>
+        </form>
+
+        <p class="admin-hint">
+            Authorized Personnel Only
+        </p>
+    </div>
+
+    <script>
+        async function handleLogin(event) {
+            event.preventDefault();
+
+            const user = document.getElementById("user").value;
+            const pass = document.getElementById("passwd").value;
+            const errorEl = document.getElementById("login-error");
+            const btn = document.getElementById("loginBtn");
+
+            errorEl.style.display = 'none';
+            btn.disabled = true;
+            btn.innerText = "Authenticating...";
+
+            try {
+                let response = await fetch("/login", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user: user, passwd: pass })
+                })
+
+                if (response.ok) {
+                    let data = await response.json()
+
+                    if (data.status === "success") {
+                        localStorage.setItem('myUsername', data.username);
+                        window.location.href = data.redirect;
+                    } else {
+                        throw new Error("Invalid credentials");
+                    }
+                } else {
+                    throw new Error("Login failed");
+                }
+            } catch (err) {
+                errorEl.innerText = "Invalid username or password";
+                errorEl.style.display = 'block';
+                btn.innerText = "Sign In";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>

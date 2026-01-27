@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supervisor Dashboard - PowerBill</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="brand">PowerBill <span
+                style="font-weight:normal; font-size:0.9em; margin-left:5px; color:#64748b;">Supervisor</span></div>
+        <a href="/" class="nav-link">Sign Out</a>
+    </nav>
+
+    <div class="container">
+        <h1>Dashboard</h1>
+
+        <div class="grid">
+
+            <div class="card">
+                <h3>Record Reading</h3>
+                <form onsubmit="submitReading(event)">
+                    <label>Meter Number</label>
+                    <input type="text" id="meter_no" required>
+
+                    <label>Units Consumed</label>
+                    <input type="number" id="units" placeholder="0" min="0" required>
+
+                    <div id="read-error" style="color: #ef4444; font-size: 0.9rem; margin-bottom: 10px; display: none;">
+                    </div>
+
+                    <button type="submit">Submit Reading</button>
+                </form>
+                <div id="message"></div>
+            </div>
+
+
+            <div class="card">
+                <h3>Consumer Database</h3>
+                <div style="overflow-x: auto;">
+                    <table cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Username</th>
+                                <th>Meter No</th>
+                                <th>Units</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align:center; padding: 20px;">Loading data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchUsers() {
+            try {
+                const response = await fetch('/all-users');
+                const users = await response.json();
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = '';
+
+                let hasUsers = false;
+                users.forEach(user => {
+                    if (user.role === 'admin' || user.role === 'supervisor' || user.role === 'employee') return;
+                    hasUsers = true;
+                    const row = `<tr>
+                        <td style="font-weight:500;">${user.name || '-'}</td>
+                        <td style="color:var(--text-light); text-transform:uppercase; font-size:0.85em;">${user.username}</td>
+                        <td><span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-family:monospace;">${user.meter_no || '-'}</span></td>
+                        <td>${user.units || '0'}</td>
+                        <td style="font-weight:600; color:${user.amount > 0 ? '#ef4444' : '#10b981'};">₹${user.amount || '0'}</td>
+                    </tr>`;
+                    tbody.innerHTML += row;
+                });
+
+                if (!hasUsers) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-light);">No consumers found.</td></tr>';
+                }
+            } catch (err) {
+                console.error("Failed to fetch users", err);
+                document.getElementById('usersTableBody').innerHTML = '<tr><td colspan="5" style="text-align:center; color:red;">Failed to load data.</td></tr>';
+            }
+        }
+
+        async function submitReading(event) {
+            event.preventDefault();
+            const meter_no = document.getElementById('meter_no').value;
+            const units = document.getElementById('units').value;
+            const msg = document.getElementById('message');
+            const errorEl = document.getElementById('read-error');
+
+
+            msg.innerText = "";
+            errorEl.style.display = 'none';
+
+            if (!meter_no || !units) {
+
+                errorEl.innerText = "Please fill all fields";
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            msg.innerText = "Processing...";
+            msg.style.color = "var(--text-light)";
+
+            try {
+                const response = await fetch('/add-reading', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ meter_no, units: Number(units) })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    msg.innerHTML = `✅ Updated! New Amount: <strong>₹${data.data.amount}</strong>`;
+                    msg.style.color = "#10b981";
+                    document.getElementById('units').value = '';
+                    fetchUsers();
+                } else {
+                    msg.innerText = "Error: " + data.message;
+                    msg.style.color = "#ef4444";
+                }
+            } catch (err) {
+                console.error(err);
+                msg.innerText = "Server connection failed";
+                msg.style.color = "#ef4444";
+            }
+        }
+
+        fetchUsers();
+    </script>
+</body>
+
+</html>
