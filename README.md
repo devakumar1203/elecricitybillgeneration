@@ -22,7 +22,6 @@ TECHNOLOGIES USED
     Database    : MongoDB with Mongoose
     Frontend    : HTML, CSS, JavaScript
     Styling     : Custom CSS with Poppins font
-    stying 1:custom css,cust0m html
 
 HOW TO RUN
 
