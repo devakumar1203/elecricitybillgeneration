@@ -18,7 +18,7 @@ FEATURES
 
 TECHNOLOGIES USED
 
-    Backend     : Node.js, Express.js
+    Backend     : Node.js, Express.js,middlewares
     Database    : MongoDB with Mongoose
     Frontend    : HTML, CSS, JavaScript
     Styling     : Custom CSS with Poppins font
